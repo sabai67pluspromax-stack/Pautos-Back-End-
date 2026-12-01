@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'auth_state.dart';
 import 'screens/home_screen.dart';
-import 'screens/login_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 import 'widgets/ui.dart';
@@ -38,7 +38,7 @@ class PaUtosApp extends StatelessWidget {
   }
 }
 
-/// Shows the login screen or the home screen, depending on whether someone is logged in.
+/// Shows the welcome screen or the home screen, depending on whether someone is logged in.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -68,6 +68,6 @@ class AuthGate extends StatelessWidget {
         ),
       );
     }
-    return auth.user == null ? const LoginScreen() : const HomeScreen();
+    return auth.user == null ? const WelcomeScreen() : const HomeScreen();
   }
 }

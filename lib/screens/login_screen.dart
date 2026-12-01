@@ -36,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await context.read<AuthState>().login(_email.text.trim(), _password.text);
+      if (mounted) Navigator.of(context).pop();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -57,8 +58,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     BrandMark(),
                     SizedBox(width: 10),
-                    Text('PaUtos',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                    Text(
+                      'PaUtos',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     Spacer(),
                     ThemeToggleButton(),
                   ],
@@ -93,7 +99,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     icon: Icons.mail_outline,
                                     keyboardType: TextInputType.emailAddress,
                                     autofillHints: const [AutofillHints.email],
-                                    validator: (v) => (v == null || !v.contains('@'))
+                                    validator: (v) =>
+                                        (v == null || !v.contains('@'))
                                         ? 'Enter your email'
                                         : null,
                                   ),
@@ -101,10 +108,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   PasswordField(
                                     controller: _password,
                                     label: 'Password',
-                                    autofillHints: const [AutofillHints.password],
+                                    autofillHints: const [
+                                      AutofillHints.password,
+                                    ],
                                     textInputAction: TextInputAction.done,
-                                    validator: (v) =>
-                                        (v == null || v.isEmpty) ? 'Enter your password' : null,
+                                    validator: (v) => (v == null || v.isEmpty)
+                                        ? 'Enter your password'
+                                        : null,
                                     onSubmitted: _submit,
                                   ),
                                   const SizedBox(height: 20),
@@ -121,15 +131,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text('No account yet?', style: TextStyle(color: c.muted)),
+                              Text(
+                                'No account yet?',
+                                style: TextStyle(color: c.muted),
+                              ),
                               TextButton(
                                 onPressed: _busy
                                     ? null
-                                    : () => Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) => const RegisterScreen(),
+                                    : () => Navigator.of(context)
+                                          .pushReplacement(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const RegisterScreen(),
+                                            ),
                                           ),
-                                        ),
                                 child: const Text('Register'),
                               ),
                             ],
