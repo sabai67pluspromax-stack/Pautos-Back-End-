@@ -9,8 +9,11 @@ load_dotenv()
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
 
-    # Falls back to SQLite if DATABASE_URL isn't set (see .env.example for MySQL)
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///app.db")
+    if SQLALCHEMY_DATABASE_URI.startswith("mysql://"):
+        SQLALCHEMY_DATABASE_URI = (
+            "mysql+pymysql://" + SQLALCHEMY_DATABASE_URI[len("mysql://"):]
+        )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
 
