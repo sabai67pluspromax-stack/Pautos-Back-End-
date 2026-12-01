@@ -62,5 +62,11 @@
     {% endif %}
     <span class="tile-link">Update in profile {{ icon('arrow-right', 14) }}</span>
   </a>
+  <a class="tile" href="{{ url_for('rider.gcash_settings') }}">
+    <span class="tile-ico">{{ icon('wallet', 20) }}</span>
+    <h3>My GCash QR</h3>
+    <p class="muted">{{ 'QR added. Customers can pay you by GCash.' if rp and rp.gcash_qr_file else 'Add your QR so customers can pay by GCash.' }}</p>
+    <span class="tile-link">Manage QR {{ icon('arrow-right', 14) }}</span>
+  </a>
 </section>
 {% endblock %}

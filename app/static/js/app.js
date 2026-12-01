@@ -11,7 +11,7 @@
   const qsa = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
 
-  /* ── Light / dark theme (light is the default; choice is remembered) ───── */
+  /* ── Light / dark theme (dark is the default; choice is remembered) ────── */
   const root = document.documentElement;
   const metaTheme = qs('meta[name="theme-color"]');
   const metaScheme = qs('meta[name="color-scheme"]');

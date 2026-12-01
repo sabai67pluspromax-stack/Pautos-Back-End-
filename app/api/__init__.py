@@ -9,7 +9,7 @@ from werkzeug.exceptions import HTTPException
 from ..extensions import db
 from ..models import ApiToken, User, utcnow
 
-bp = Blueprint("api", _name_, url_prefix="/api/v1")
+bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
 TOKEN_DAYS = 30
 

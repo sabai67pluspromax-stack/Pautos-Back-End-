@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, status_badge %}
+{% from "_lists.html" import pager, status_filter %}
 {% block title %}My requests{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -10,7 +11,9 @@
   <div class="head-actions"><a class="btn btn-primary" href="{{ url_for('customer.new_request') }}">{{ icon('plus', 16) }} New request</a></div>
 </div>
 
-{% if requests %}
+{{ status_filter(statuses, current_status) }}
+
+{% if pagination.items %}
 <section class="card">
   <div class="table-wrap">
     <table class="rtable">
@@ -18,7 +21,7 @@
         <tr><th>#</th><th>Service</th><th>Deliver to</th><th>Status</th><th>Created</th></tr>
       </thead>
       <tbody>
-        {% for r in requests %}
+        {% for r in pagination.items %}
         <tr>
           <td class="cell-main" data-label="#"><span><a class="num-id" href="{{ url_for('customer.request_detail', request_id=r.id) }}">#{{ r.id }}</a><span class="only-m"> · {{ r.category.name }}</span></span></td>
           <td class="hide-m" data-label="Service">{{ r.category.name }}</td>
@@ -30,11 +33,12 @@
       </tbody>
     </table>
   </div>
+  {{ pager(pagination) }}
 </section>
 {% else %}
 <section class="card empty">
   <span class="tile-ico">{{ icon('package', 20) }}</span>
-  <p>You haven't made any requests yet. Post your first errand and a rider will pick it up.</p>
+  <p>{{ 'No requests match that filter.' if current_status else "You haven't made any requests yet. Post your first errand and a rider will pick it up." }}</p>
   <a class="btn btn-primary" href="{{ url_for('customer.new_request') }}">{{ icon('plus', 16) }} New request</a>
 </section>
 {% endif %}

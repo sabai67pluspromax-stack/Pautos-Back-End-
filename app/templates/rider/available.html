@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, route %}
+{% from "_lists.html" import pager %}
 {% block title %}Available requests{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -15,8 +16,12 @@
 {% elif offline %}
   <div class="flash info static" role="status"><span class="flash-icon">{{ icon('info', 18) }}</span><span class="flash-text">You're offline. <a href="{{ url_for('main.rider_dashboard') }}">Go online</a> from your dashboard to accept requests.</span></div>
 {% endif %}
+{% if not offline and not has_position %}
+  <div class="flash info static" role="status"><span class="flash-icon">{{ icon('map-pin', 18) }}</span><span class="flash-text">We don't know where you are yet, so we can't show nearby requests. Allow location access in your browser and keep this page open.</span></div>
+{% endif %}
+<p id="presence-status" class="live-text" style="margin-bottom:14px"></p>
 
-{% for r in requests %}
+{% for r in pagination.items %}
 <article class="job">
   <div class="job-top">
     <h3>{{ r.category.name }} <small>#{{ r.id }}</small></h3>
@@ -25,6 +30,7 @@
   <p class="job-text">{{ r.instructions }}</p>
   {{ route(r.pickup_address, r.dropoff_address) }}
   <div class="job-meta">
+    {% if distances[r.id] is not none %}<span>{{ icon('navigation', 14) }} {{ "%.1f"|format(distances[r.id]) }} km from you</span>{% endif %}
     {% if r.item_budget is not none %}<span>{{ icon('wallet', 14) }} Item budget {{ "%.2f"|format(r.item_budget) }} PHP</span>{% endif %}
     <span>{{ icon('clock', 14) }} Posted {{ r.created_at|ph_time }}</span>
   </div>
@@ -46,4 +52,5 @@
   <a class="btn btn-ghost" href="{{ url_for('rider.available_requests') }}">Refresh</a>
 </section>
 {% endfor %}
+{{ pager(pagination) }}
 {% endblock %}

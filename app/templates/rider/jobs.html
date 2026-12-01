@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, status_badge, route %}
+{% from "_lists.html" import pager %}
 {% block title %}My jobs{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -14,7 +15,7 @@
     <span class="tile-ico">{{ icon('wallet', 20) }}</span>
     <p class="muted">Total earnings</p>
     <h3 style="font-size:2rem;margin-top:0"><span class="money">{{ "%.2f"|format(earnings) }}</span> <span class="muted">PHP</span></h3>
-    <p class="muted">{{ completed|length }} completed</p>
+    <p class="muted">{{ pagination.total }} completed</p>
   </section>
 
   <section>
@@ -38,12 +39,12 @@
 
   <section class="card">
     <p class="card-section-title">{{ icon('check-circle', 14) }} Completed</p>
-    {% if completed %}
+    {% if pagination.items %}
     <div class="table-wrap">
       <table class="rtable">
         <thead><tr><th>#</th><th>Service</th><th>Deliver to</th><th>Completed</th><th>Fee</th></tr></thead>
         <tbody>
-          {% for j in completed %}
+          {% for j in pagination.items %}
           <tr>
             <td class="cell-main" data-label="#"><span><a class="num-id" href="{{ url_for('rider.job_detail', request_id=j.id) }}">#{{ j.id }}</a><span class="only-m"> · {{ j.category.name }}</span></span></td>
             <td class="hide-m" data-label="Service">{{ j.category.name }}</td>
@@ -55,6 +56,7 @@
         </tbody>
       </table>
     </div>
+    {{ pager(pagination) }}
     {% else %}
       <p class="muted">Nothing completed yet.</p>
     {% endif %}

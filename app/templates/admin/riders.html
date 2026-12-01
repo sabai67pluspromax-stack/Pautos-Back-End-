@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon, status_badge %}
+{% from "_lists.html" import pager %}
 {% block title %}Riders{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ url_for('admin.dashboard') }}">{{ icon('arrow-left', 15) }} Admin</a>
 <div class="page-head"><div><h1>Riders</h1><p class="muted">Approve riders before they can accept jobs.</p></div></div>
 
-{% if riders %}
+{% if pagination.items %}
 <section class="card">
   <div class="table-wrap">
     <table class="rtable">
@@ -13,7 +14,7 @@
         <tr><th>Name</th><th>Contact</th><th>Vehicle</th><th>Verification</th><th>Availability</th><th>Joined</th><th></th></tr>
       </thead>
       <tbody>
-        {% for r in riders %}
+        {% for r in pagination.items %}
         <tr>
           <td class="cell-main" data-label="Name">{{ r.full_name }}</td>
           <td data-label="Contact"><span>{{ r.user.email }}<br><span class="muted">{{ r.phone }}</span></span></td>
@@ -45,6 +46,7 @@
       </tbody>
     </table>
   </div>
+  {{ pager(pagination) }}
 </section>
 {% else %}
 <section class="card empty">

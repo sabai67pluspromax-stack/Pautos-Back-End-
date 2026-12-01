@@ -66,6 +66,46 @@
     {% endif %}
   </section>
 
+  {% if show_payment %}
+  <section class="card">
+    <p class="card-section-title">{{ icon('wallet', 14) }} Payment</p>
+    <dl class="details">
+      <dt>Method</dt><dd>{{ method_labels.get(req.payment_method, 'Not chosen yet') }}</dd>
+      <dt>Status</dt><dd>{{ status_badge('completed' if req.payment_status == 'confirmed' else ('pending' if req.payment_status == 'reported' else 'offline'), payment_labels[req.payment_status]) }}</dd>
+      {% if req.payment_reference %}<dt>GCash ref</dt><dd>{{ req.payment_reference }}</dd>{% endif %}
+    </dl>
+    {% if req.payment_status != 'confirmed' %}
+    <div class="btn-row">
+      <form method="post" action="{{ url_for('rider.update_payment', request_id=req.id) }}" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="confirm">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 16) }} Payment received</button>
+      </form>
+      {% if req.payment_status == 'reported' %}
+      <form method="post" action="{{ url_for('rider.update_payment', request_id=req.id) }}" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="not_received">
+        <button class="btn btn-ghost" type="submit">Not received</button>
+      </form>
+      {% endif %}
+    </div>
+    <p class="muted" style="margin-top:12px">Check your GCash app, or count the cash, before you confirm.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if points.pickup or points.dropoff %}
+  <section class="card">
+    <p class="card-section-title">{{ icon('map-pin', 14) }} Map</p>
+    <div id="job-map" class="map" data-points='{{ points|tojson }}'></div>
+    <p id="job-eta" class="muted" style="margin-top:10px"></p>
+    <div class="btn-row" style="margin-top:12px">
+      {% if points.pickup %}<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ points.pickup.lat }},{{ points.pickup.lng }}">{{ icon('navigation', 14) }} Navigate to pickup</a>{% endif %}
+      {% if points.dropoff %}<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ points.dropoff.lat }},{{ points.dropoff.lng }}">{{ icon('navigation', 14) }} Navigate to delivery</a>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
   <section class="card">
     <p class="card-section-title">{{ icon('clock', 14) }} Status history</p>
     <ul class="timeline">
@@ -75,6 +115,62 @@
     </ul>
   </section>
 </div>
+
+{% if points.pickup or points.dropoff %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/route_line.js') }}"></script>
+<script>
+  (function () {
+    if (!window.L) return;
+    const points = JSON.parse(document.getElementById("job-map").dataset.points);
+    const map = L.map("job-map").setView([12.8797, 121.774], 5);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    const group = L.featureGroup().addTo(map);
+    [["pickup", "Pickup", "#c77700"], ["dropoff", "Delivery", "#0b7a4b"]].forEach(function (item) {
+      const point = points[item[0]];
+      if (point) {
+        L.circleMarker([point.lat, point.lng], {
+          radius: 10, color: item[2], fillColor: item[2], fillOpacity: 0.8
+        }).addTo(group).bindTooltip(item[1], { permanent: true, direction: "top" });
+      }
+    });
+    map.fitBounds(group.getBounds().pad(0.3), { maxZoom: 16 });
+
+    const status = "{{ req.status }}";
+    const routeLine = new PautosRouteLine(map);
+    const etaEl = document.getElementById("job-eta");
+    let me = null, fitted = false;
+
+    // The location script below calls this each time the phone reports a position
+    window.pautosOnPosition = function (lat, lng) {
+      const pos = [lat, lng];
+      if (!me) {
+        me = L.marker(pos).addTo(map).bindTooltip("You", { permanent: true, direction: "top" });
+      } else {
+        me.setLatLng(pos);
+      }
+      if (!fitted) {
+        map.fitBounds(group.getBounds().extend(pos).pad(0.3), { maxZoom: 16 });
+        fitted = true;
+      }
+      const headingToPickup = status === "accepted";
+      const target = headingToPickup ? points.pickup : points.dropoff;
+      if (!target) return;
+      routeLine.update(pos, [target.lat, target.lng], function (r) {
+        if (!etaEl) return;
+        const where = headingToPickup ? "the pickup" : "the delivery spot";
+        etaEl.textContent = r.minutes
+          ? "About " + r.minutes + " min (" + r.km.toFixed(1) + " km) to " + where + "."
+          : "About " + r.km.toFixed(1) + " km to " + where + " in a straight line.";
+      });
+    };
+  })();
+</script>
+{% endif %}
 
 {% if is_active %}
 <script>
@@ -90,8 +186,11 @@
     }
 
     function send(pos) {
+      // Give the map script the new position (draws "You" and the route line)
+      if (window.pautosOnPosition) window.pautosOnPosition(pos.coords.latitude, pos.coords.longitude);
+
       const now = Date.now();
-      if (now - lastSent < 8000) return;  // at most one update every 8 seconds
+      if (now - lastSent < 8000) return;
       lastSent = now;
       fetch(url, {
         method: "POST",

@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e1e2e4">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#1b1a20">
+  <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('pautos-theme')==='dark'){document.querySelector('meta[name="theme-color"]').setAttribute('content','#1b1a20');document.querySelector('meta[name="color-scheme"]').setAttribute('content','dark');}else{document.documentElement.setAttribute('data-theme','light');}}catch(e){document.documentElement.setAttribute('data-theme','light');}</script>
+  <script>document.documentElement.classList.add('js');try{if(localStorage.getItem('pautos-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
 </head>
 {#- Navigation per role: (label, icon, endpoint, [active endpoint prefixes]) -#}
 {% set ep = request.endpoint or '' %}
@@ -78,9 +78,9 @@
       </div>
       {% else %}
       <nav class="nav-links" aria-label="Main">
+        <button type="button" class="icon-btn theme-toggle" aria-label="Switch to light mode" title="Switch theme"><span class="t-sun">{{ icon('sun', 18) }}</span><span class="t-moon">{{ icon('moon', 18) }}</span></button>
         <a class="nav-link{% if ep == 'auth.login' %} active{% endif %}" href="{{ url_for('auth.login') }}">Log in</a>
         <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a>
-        <button type="button" class="icon-btn theme-toggle" aria-label="Switch to dark mode" title="Switch theme"><span class="t-sun">{{ icon('sun', 18) }}</span><span class="t-moon">{{ icon('moon', 18) }}</span></button>
       </nav>
       {% endif %}
     </div>
@@ -109,6 +109,22 @@
       {% endfor %}
     </div>
   </nav>
+  {% endif %}
+
+  {% if current_user.is_authenticated and current_user.role == 'rider' %}
+  {% set rp = current_user.rider_profile %}
+  {% if rp and rp.availability_status != 'offline' and request.endpoint != 'rider.job_detail' %}
+    <div id="presence" hidden data-url="{{ url_for('rider.update_location') }}" data-csrf="{{ csrf_token() }}"></div>
+    <script src="{{ url_for('static', filename='js/rider_presence.js') }}"></script>
+  {% endif %}
+  {% if rp and rp.availability_status == 'available' and rp.verification_status == 'approved' %}
+    <div id="feed" hidden
+         data-url="{{ url_for('rider.requests_feed') }}"
+         data-accept="{{ url_for('rider.accept', request_id=0) }}"
+         data-csrf="{{ csrf_token() }}"
+         data-list-page="{{ 1 if request.endpoint == 'rider.available_requests' else 0 }}"></div>
+    <script src="{{ url_for('static', filename='js/rider_feed.js') }}"></script>
+  {% endif %}
   {% endif %}
 
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>

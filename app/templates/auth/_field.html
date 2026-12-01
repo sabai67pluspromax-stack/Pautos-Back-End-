@@ -4,7 +4,7 @@
   Backend contract is unchanged: same field objects, ids and names; this macro only
   controls markup. Optional args: placeholder, hint, strength (password meter), inputmode.
 #}
-{% macro field(f, type="text", autocomplete=None, placeholder=None, hint=None, strength=False, inputmode=None) %}
+{% macro field(f, type="text", autocomplete=None, placeholder=None, hint=None, strength=False, inputmode=None, value=None) %}
 {%- set icons = {
   'email': 'mail', 'phone': 'phone', 'full_name': 'user', 'role': 'users',
   'password': 'lock', 'confirm_password': 'lock', 'current_password': 'lock', 'new_password': 'lock',
@@ -20,6 +20,7 @@
 {%- if autocomplete %}{% set _ = kw.update({'autocomplete': autocomplete}) %}{% endif -%}
 {%- if placeholder %}{% set _ = kw.update({'placeholder': placeholder}) %}{% endif -%}
 {%- if inputmode %}{% set _ = kw.update({'inputmode': inputmode}) %}{% endif -%}
+{%- if value is not none and value != '' %}{% set _ = kw.update({'value': value}) %}{% endif -%}
 {%- if strength %}{% set _ = kw.update({'data-strength': '1'}) %}{% endif -%}
 {%- if f.errors %}{% set _ = kw.update({'class': 'is-invalid', 'aria-invalid': 'true'}) %}{% endif -%}
 <div class="field{% if f.errors %} has-error{% endif %}">
