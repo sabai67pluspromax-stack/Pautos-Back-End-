@@ -80,6 +80,8 @@ class RiderProfile(db.Model):
     plate_number = db.Column(db.String(20))  # EXTENSION
     # EXTENSION: admin approval before a rider can accept jobs (pending / approved / rejected)
     verification_status = db.Column(db.String(20), nullable=False, default=VERIFICATION_PENDING)
+    gcash_qr_file = db.Column(db.String(255))
+    gcash_name = db.Column(db.String(150))
 
     user = db.relationship("User", back_populates="rider_profile")
 
@@ -111,12 +113,19 @@ class ServiceRequest(db.Model):
     instructions = db.Column("task_instructions", db.Text)
     pickup_address = db.Column(db.String(255), nullable=False)
     dropoff_address = db.Column("delivery_address", db.String(255), nullable=False)
+    pickup_lat = db.Column(db.Numeric(10, 7))
+    pickup_lng = db.Column(db.Numeric(10, 7))
+    dropoff_lat = db.Column(db.Numeric(10, 7))
+    dropoff_lng = db.Column(db.Numeric(10, 7))
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     completed_at = db.Column(db.DateTime(timezone=True))
 
     # EXTENSIONS: money
     item_budget = db.Column(db.Numeric(10, 2))
     service_fee = db.Column(db.Numeric(10, 2), nullable=False)
+    payment_status = db.Column(db.String(20), nullable=False, default="unpaid")
+    payment_method = db.Column(db.String(20))
+    payment_reference = db.Column(db.String(100))
 
     customer = db.relationship("CustomerProfile", foreign_keys=[customer_id])
     rider = db.relationship("RiderProfile", foreign_keys=[rider_id])

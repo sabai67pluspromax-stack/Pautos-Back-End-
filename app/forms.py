@@ -5,6 +5,8 @@ from sqlalchemy import func
 from wtforms import (
     BooleanField,
     DecimalField,
+    FileField,
+    FloatField,
     IntegerField,
     PasswordField,
     SelectField,
@@ -174,6 +176,10 @@ class NewRequestForm(FlaskForm):
         places=2,
         validators=[Optional(), NumberRange(min=0, max=50000)],
     )
+    pickup_lat = FloatField(validators=[Optional(), NumberRange(min=-90, max=90)])
+    pickup_lng = FloatField(validators=[Optional(), NumberRange(min=-180, max=180)])
+    dropoff_lat = FloatField(validators=[Optional(), NumberRange(min=-90, max=90)])
+    dropoff_lng = FloatField(validators=[Optional(), NumberRange(min=-180, max=180)])
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -192,6 +198,26 @@ class NewRequestForm(FlaskForm):
             self.item_budget.errors.append("Please enter the budget or amount for this service.")
             ok = False
         return ok
+
+
+class GCashForm(FlaskForm):
+    qr_image = FileField("GCash Receive Money QR")
+    gcash_name = StringField(
+        "Account name",
+        validators=[Optional(), Length(max=150)],
+    )
+
+
+class PaymentForm(FlaskForm):
+    method = SelectField(
+        "Payment method",
+        choices=[("cash", "Cash"), ("gcash", "GCash")],
+        validators=[DataRequired()],
+    )
+    reference = StringField(
+        "GCash reference number",
+        validators=[Optional(), Length(max=100)],
+    )
 
 
 class CategoryForm(FlaskForm):

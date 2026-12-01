@@ -12,6 +12,7 @@ from ..constants import (
     VERIFICATION_ORDER,
     VERIFICATION_PENDING,
     VERIFICATION_REJECTED,
+    ALL_STATUSES,
 )
 from ..extensions import db
 from ..forms import CategoryForm
@@ -37,9 +38,12 @@ def dashboard():
 @bp.route("/riders")
 @role_required(ROLE_ADMIN)
 def riders():
-    items = RiderProfile.query.options(joinedload(RiderProfile.user)).all()
-    items.sort(key=lambda r: (VERIFICATION_ORDER.get(r.verification_status, 9), -r.id))
-    return render_template("admin/riders.html", riders=items)
+    pagination = (
+        RiderProfile.query.options(joinedload(RiderProfile.user))
+        .order_by(RiderProfile.id.desc())
+        .paginate(page=request.args.get("page", 1, type=int), per_page=20, error_out=False)
+    )
+    return render_template("admin/riders.html", pagination=pagination)
 
 
 @bp.route("/riders/<int:rider_id>/status", methods=["POST"])
@@ -121,17 +125,24 @@ def toggle_category(category_id):
 @bp.route("/requests")
 @role_required(ROLE_ADMIN)
 def requests_overview():
-    items = (
-        ServiceRequest.query.options(
+    current_status = request.args.get("status", "").strip()
+    query = ServiceRequest.query.options(
             joinedload(ServiceRequest.customer),
             joinedload(ServiceRequest.rider),
             joinedload(ServiceRequest.category),
         )
-        .order_by(ServiceRequest.created_at.desc(), ServiceRequest.id.desc())
-        .limit(200)
-        .all()
+    if current_status:
+        query = query.filter_by(status=current_status)
+    pagination = (
+        query.order_by(ServiceRequest.created_at.desc(), ServiceRequest.id.desc())
+        .paginate(page=request.args.get("page", 1, type=int), per_page=20, error_out=False)
     )
-    return render_template("admin/requests.html", requests=items)
+    return render_template(
+        "admin/requests.html",
+        pagination=pagination,
+        statuses=[(value, value.replace("_", " ").title()) for value in ALL_STATUSES],
+        current_status=current_status,
+    )
 
 @bp.route("/requests/<int:request_id>")
 @role_required(ROLE_ADMIN)

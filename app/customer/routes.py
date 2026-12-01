@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user
 
 from ..constants import (
@@ -8,9 +8,10 @@ from ..constants import (
     ROLE_CUSTOMER,
     STATUS_CANCELLED,
     STATUS_PENDING,
+    ALL_STATUSES,
 )
 from ..extensions import db
-from ..forms import NewRequestForm
+from ..forms import NewRequestForm, PaymentForm
 from ..models import RequestStatusHistory, ServiceRequest
 from ..services import tracking_payload
 from ..utils import role_required
@@ -42,6 +43,10 @@ def new_request():
             instructions=form.instructions.data.strip(),
             pickup_address=form.pickup_address.data.strip(),
             dropoff_address=form.dropoff_address.data.strip(),
+            pickup_lat=form.pickup_lat.data,
+            pickup_lng=form.pickup_lng.data,
+            dropoff_lat=form.dropoff_lat.data,
+            dropoff_lng=form.dropoff_lng.data,
             item_budget=form.item_budget.data,
             service_fee=category.base_fee,  # always from the database, never from the browser
             status=STATUS_PENDING,
@@ -61,12 +66,20 @@ def new_request():
 @bp.route("/requests")
 @role_required(ROLE_CUSTOMER)
 def request_list():
-    requests_ = (
-        ServiceRequest.query.filter_by(customer_id=current_user.customer_profile.id)
-        .order_by(ServiceRequest.created_at.desc(), ServiceRequest.id.desc())
-        .all()
+    current_status = request.args.get("status", "").strip()
+    query = ServiceRequest.query.filter_by(customer_id=current_user.customer_profile.id)
+    if current_status:
+        query = query.filter_by(status=current_status)
+    pagination = (
+        query.order_by(ServiceRequest.created_at.desc(), ServiceRequest.id.desc())
+        .paginate(page=request.args.get("page", 1, type=int), per_page=20, error_out=False)
     )
-    return render_template("customer/requests.html", requests=requests_)
+    return render_template(
+        "customer/requests.html",
+        pagination=pagination,
+        statuses=[(value, value.replace("_", " ").title()) for value in ALL_STATUSES],
+        current_status=current_status,
+    )
 
 
 @bp.route("/requests/<int:request_id>")
@@ -76,7 +89,32 @@ def request_detail(request_id):
     # Keep polling while the request can still change; show the map once a rider has it
     watch = req.status in OPEN_STATUSES
     show_map = req.status in ACTIVE_STATUSES
-    return render_template("customer/request_detail.html", req=req, watch=watch, show_map=show_map)
+    show_payment = req.status == "completed"
+    return render_template(
+        "customer/request_detail.html",
+        req=req,
+        watch=watch,
+        show_map=show_map,
+        show_payment=show_payment,
+        pay_form=PaymentForm(),
+        method_labels={"cash": "Cash", "gcash": "GCash"},
+    )
+
+
+@bp.route("/requests/<int:request_id>/pay", methods=["POST"])
+@role_required(ROLE_CUSTOMER)
+def pay_request(request_id):
+    req = get_own_request_or_404(request_id)
+    form = PaymentForm()
+    if not form.validate_on_submit():
+        flash("Please choose a valid payment method.", "error")
+        return redirect(url_for("customer.request_detail", request_id=req.id))
+    req.payment_method = form.method.data
+    req.payment_status = "reported"
+    req.payment_reference = (form.reference.data or "").strip() or None
+    db.session.commit()
+    flash("Payment details submitted.", "success")
+    return redirect(url_for("customer.request_detail", request_id=req.id))
 
 
 @bp.route("/requests/<int:request_id>/track")
@@ -84,6 +122,18 @@ def request_detail(request_id):
 def track_request(request_id):
     req = get_own_request_or_404(request_id)
     return jsonify(tracking_payload(req))
+
+
+@bp.route("/requests/<int:request_id>/rider-qr")
+@role_required(ROLE_CUSTOMER)
+def rider_qr(request_id):
+    req = get_own_request_or_404(request_id)
+    if req.rider is None or not req.rider.gcash_qr_file:
+        abort(404)
+    return send_from_directory(
+        current_app.config["GCASH_UPLOAD_FOLDER"],
+        req.rider.gcash_qr_file,
+    )
 
 
 @bp.route("/requests/<int:request_id>/cancel", methods=["POST"])

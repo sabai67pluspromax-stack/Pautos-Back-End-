@@ -1,3 +1,4 @@
+import os
 from datetime import timedelta, timezone
 
 from flask import Flask
@@ -12,6 +13,8 @@ PH_TZ = timezone(timedelta(hours=8))
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    app.config["GCASH_UPLOAD_FOLDER"] = os.path.join(app.instance_path, "uploads")
+    os.makedirs(app.config["GCASH_UPLOAD_FOLDER"], exist_ok=True)
 
     db.init_app(app)
     # render_as_batch lets the same migrations also run on SQLite if you ever fall back to it

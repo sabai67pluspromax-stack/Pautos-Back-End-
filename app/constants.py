@@ -81,3 +81,10 @@ VEHICLE_TYPES = (
     ("walker", "On foot"),
 )
 PLATE_REQUIRED_VEHICLES = ("motorcycle", "car")
+
+# Payment tracking. The app and riders never handle money through the backend.
+PAYMENT_UNPAID = "unpaid"
+PAYMENT_REPORTED = "reported"
+PAYMENT_CONFIRMED = "confirmed"
+PAYMENT_METHOD_CASH = "cash"
+PAYMENT_METHOD_GCASH = "gcash"
