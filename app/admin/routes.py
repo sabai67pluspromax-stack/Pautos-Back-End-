@@ -140,7 +140,7 @@ def requests_overview():
     return render_template(
         "admin/requests.html",
         pagination=pagination,
-        statuses=[(value, value.replace("_", " ").title()) for value in ALL_STATUSES],
+        statuses=ALL_STATUSES,
         current_status=current_status,
     )
 

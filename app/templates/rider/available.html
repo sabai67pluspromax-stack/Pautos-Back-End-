@@ -30,7 +30,7 @@
   <p class="job-text">{{ r.instructions }}</p>
   {{ route(r.pickup_address, r.dropoff_address) }}
   <div class="job-meta">
-    {% if distances[r.id] is not none %}<span>{{ icon('navigation', 14) }} {{ "%.1f"|format(distances[r.id]) }} km from you</span>{% endif %}
+    {% if distances.get(r.id) is not none %}<span>{{ icon('navigation', 14) }} {{ "%.1f"|format(distances.get(r.id)) }} km from you</span>{% endif %}
     {% if r.item_budget is not none %}<span>{{ icon('wallet', 14) }} Item budget {{ "%.2f"|format(r.item_budget) }} PHP</span>{% endif %}
     <span>{{ icon('clock', 14) }} Posted {{ r.created_at|ph_time }}</span>
   </div>
