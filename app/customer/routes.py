@@ -3,17 +3,15 @@ from flask_login import current_user
 
 from ..constants import (
     ACTIVE_STATUSES,
-    CUSTOMER_CANCELLABLE,
     OPEN_STATUSES,
     ROLE_CUSTOMER,
-    STATUS_CANCELLED,
     STATUS_PENDING,
     ALL_STATUSES,
 )
 from ..extensions import db
 from ..forms import NewRequestForm, PaymentForm
 from ..models import RequestStatusHistory, ServiceRequest
-from ..services import tracking_payload
+from ..services import customer_cancel_request, tracking_payload
 from ..utils import role_required
 
 bp = Blueprint("customer", __name__, url_prefix="/customer")
@@ -140,14 +138,6 @@ def rider_qr(request_id):
 @role_required(ROLE_CUSTOMER)
 def cancel_request(request_id):
     req = get_own_request_or_404(request_id)
-    if req.status not in CUSTOMER_CANCELLABLE:
-        flash("Only requests that haven't been accepted yet can be cancelled.", "error")
-        return redirect(url_for("customer.request_detail", request_id=req.id))
-
-    req.status = STATUS_CANCELLED
-    req.history.append(
-        RequestStatusHistory(status=STATUS_CANCELLED, changed_by_id=current_user.id, note="Cancelled by customer")
-    )
-    db.session.commit()
-    flash("Request cancelled.", "info")
+    ok, message = customer_cancel_request(req, current_user)
+    flash(message, "info" if ok else "error")
     return redirect(url_for("customer.request_detail", request_id=req.id))

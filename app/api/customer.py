@@ -7,6 +7,7 @@ from ..constants import ROLE_CUSTOMER, STATUS_PENDING
 from ..extensions import db
 from ..forms import NewRequestForm
 from ..models import RequestStatusHistory, ServiceCategory, ServiceRequest
+from ..services import customer_cancel_request
 from . import api_login_required, bp, jerr
 
 
@@ -122,3 +123,23 @@ def create_customer_request():
     db.session.add(req)
     db.session.commit()
     return jsonify(request=_request_json(req)), 201
+
+
+@bp.post("/customer/requests/<int:request_id>/cancel")
+@api_login_required(ROLE_CUSTOMER)
+def cancel_customer_request(request_id):
+    profile = g.api_user.customer_profile
+    if profile is None:
+        return jerr("Customer profile is not available.", 409)
+
+    req = ServiceRequest.query.filter_by(
+        id=request_id,
+        customer_id=profile.id,
+    ).first()
+    if req is None:
+        return jerr("Request not found.", 404)
+
+    ok, message = customer_cancel_request(req, g.api_user)
+    if not ok:
+        return jerr(message, 409)
+    return jsonify(message=message)

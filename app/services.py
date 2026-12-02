@@ -15,6 +15,7 @@ from .constants import (
     AVAILABILITY_AVAILABLE,
     AVAILABILITY_BUSY,
     AVAILABILITY_OFFLINE,
+    CUSTOMER_CANCELLABLE,
     FINAL_STATUS,
     RELEASE_REASONS,
     RIDER_FLOW,
@@ -235,6 +236,32 @@ def tracking_payload(req):
         rider["seconds_ago"] = max(0, int((utcnow() - _aware(loc.updated_at)).total_seconds()))
     payload["rider"] = rider
     return payload
+
+
+def customer_cancel_request(req, user):
+    profile = user.customer_profile
+    if profile is None or req.customer_id != profile.id:
+        return False, "Request not found."
+    if req.status not in CUSTOMER_CANCELLABLE:
+        return False, "Only requests that haven't been accepted yet can be cancelled."
+
+    result = db.session.execute(
+        update(ServiceRequest)
+        .where(
+            ServiceRequest.id == req.id,
+            ServiceRequest.customer_id == profile.id,
+            ServiceRequest.status.in_(CUSTOMER_CANCELLABLE),
+        )
+        .values(status=STATUS_CANCELLED)
+    )
+    if result.rowcount != 1:
+        db.session.rollback()
+        return False, "This request can no longer be cancelled."
+
+    _record(req.id, STATUS_CANCELLED, user.id, "Cancelled by customer")
+    db.session.commit()
+    return True, "Request cancelled."
+
 
 def _with_note(text, note):
     return f"{text}: {note}" if note else text

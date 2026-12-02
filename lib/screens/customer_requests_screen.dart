@@ -421,6 +421,7 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
   final _api = ApiClient.instance;
   List<_CustomerRequest> _requests = [];
   bool _loading = true;
+  int? _cancellingRequest;
   String? _error;
 
   @override
@@ -473,6 +474,45 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
           _loading = false;
         });
       }
+    }
+  }
+
+  Future<void> _cancelRequest(_CustomerRequest request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel request?'),
+        content: const Text(
+          'You can cancel only before a rider accepts it. This can’t be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep request'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Cancel request'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _cancellingRequest != null) return;
+
+    setState(() => _cancellingRequest = request.id);
+    try {
+      await _api.post('/customer/requests/${request.id}/cancel');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Request cancelled.')));
+      await _loadRequests();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+      await _loadRequests();
+    } finally {
+      if (mounted) setState(() => _cancellingRequest = null);
     }
   }
 
@@ -634,6 +674,30 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
                     'Submitted ${_dateLabel(request.createdAt)}',
                     style: TextStyle(color: c.muted, fontSize: 12),
                   ),
+                  if (request.status == 'pending') ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _cancellingRequest == null
+                          ? () => _cancelRequest(request)
+                          : null,
+                      icon: _cancellingRequest == request.id
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(Icons.close, color: c.red, size: 18),
+                      label: Text(
+                        _cancellingRequest == request.id
+                            ? 'Cancelling...'
+                            : 'Cancel request',
+                        style: TextStyle(color: c.red),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: c.red.withValues(alpha: 0.45)),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

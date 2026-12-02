@@ -109,6 +109,82 @@ class MobileCustomerApiTest(unittest.TestCase):
         response = self.client.get("/api/v1/customer/requests")
         self.assertEqual(response.status_code, 401)
 
+    def test_customer_can_cancel_pending_request(self):
+        category_id = self._category_id("Other Errand")
+        created = self.client.post(
+            "/api/v1/customer/requests",
+            json=self._request_payload(category_id),
+            headers=self.authorization,
+        )
+        request_id = created.json["request"]["id"]
+
+        cancelled = self.client.post(
+            f"/api/v1/customer/requests/{request_id}/cancel",
+            headers=self.authorization,
+        )
+
+        self.assertEqual(cancelled.status_code, 200)
+        listed = self.client.get(
+            "/api/v1/customer/requests",
+            headers=self.authorization,
+        )
+        self.assertEqual(listed.json["requests"][0]["status"], "cancelled")
+
+    def test_customer_cannot_cancel_after_rider_accepts_request(self):
+        category_id = self._category_id("Other Errand")
+        created = self.client.post(
+            "/api/v1/customer/requests",
+            json=self._request_payload(category_id),
+            headers=self.authorization,
+        )
+        request_id = created.json["request"]["id"]
+        accepted = self.client.post(
+            f"/api/v1/rider/requests/{request_id}/accept",
+            headers=self.rider_authorization,
+        )
+        self.assertEqual(accepted.status_code, 200)
+
+        cancelled = self.client.post(
+            f"/api/v1/customer/requests/{request_id}/cancel",
+            headers=self.authorization,
+        )
+
+        self.assertEqual(cancelled.status_code, 409)
+        listed = self.client.get(
+            "/api/v1/customer/requests",
+            headers=self.authorization,
+        )
+        self.assertEqual(listed.json["requests"][0]["status"], "accepted")
+
+    def test_customer_cannot_cancel_another_customers_request(self):
+        category_id = self._category_id("Other Errand")
+        created = self.client.post(
+            "/api/v1/customer/requests",
+            json=self._request_payload(category_id),
+            headers=self.authorization,
+        )
+        request_id = created.json["request"]["id"]
+
+        with self.app.app_context():
+            other_user = User(email="other@example.com", role="customer")
+            other_user.set_password("Passw0rd!")
+            other_user.customer_profile = CustomerProfile(
+                full_name="Other Customer",
+                phone="+639171234569",
+            )
+            db.session.add(other_user)
+            db.session.commit()
+            other_authorization = {
+                "Authorization": f"Bearer {issue_token(other_user, 'test')}"
+            }
+
+        response = self.client.post(
+            f"/api/v1/customer/requests/{request_id}/cancel",
+            headers=other_authorization,
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     def test_rider_can_accept_and_advance_a_job(self):
         with self.app.app_context():
             customer = User.query.filter_by(email="customer@example.com").one()
