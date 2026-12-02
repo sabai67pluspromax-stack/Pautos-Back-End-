@@ -107,4 +107,4 @@ def user_json(user):
     return data
 
 
-from . import auth  # noqa: E402,F401  (registers the routes)
+from . import auth, customer, rider  # noqa: E402,F401  (registers the routes)

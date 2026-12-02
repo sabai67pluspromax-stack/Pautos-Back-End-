@@ -5,6 +5,8 @@ import '../auth_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/ui.dart';
+import 'customer_requests_screen.dart';
+import 'rider_work_screen.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.selectedIcon);
@@ -62,11 +64,25 @@ class _HomeScreenState extends State<HomeScreen> {
       page = _DashboardTab(user: user, onGo: (i) => setState(() => _index = i));
     } else if (current.label == 'Profile') {
       page = _ProfileTab(user: user);
+    } else if (user.role == 'customer' && current.label == 'New') {
+      page = CustomerNewRequestScreen(
+        onCreated: () => setState(() => _index = 2),
+      );
+    } else if (user.role == 'customer' && current.label == 'Requests') {
+      page = CustomerRequestsScreen(
+        onNewRequest: () => setState(() => _index = 1),
+      );
+    } else if (user.isRider && current.label == 'Available') {
+      page = RiderAvailableScreen(
+        onJobAccepted: () => setState(() => _index = 2),
+      );
+    } else if (user.isRider && current.label == 'My jobs') {
+      page = const RiderJobsScreen();
     } else {
       page = EmptyState(
         icon: current.icon,
         title: current.label,
-        message: 'This screen is being connected to the server. Coming soon.',
+        message: 'This section is not available for this account.',
       );
     }
 
