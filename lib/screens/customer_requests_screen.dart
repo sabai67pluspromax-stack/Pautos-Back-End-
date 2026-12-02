@@ -231,9 +231,44 @@ class _CustomerNewRequestScreenState extends State<CustomerNewRequestScreen> {
                   ),
                   if (_selectedCategory case final category?) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      '${category.description.isEmpty ? '' : '${category.description} · '}${category.baseFee.toStringAsFixed(2)} PHP service fee',
-                      style: TextStyle(color: c.muted, height: 1.35),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: c.surface3.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: c.line),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (category.description.isNotEmpty) ...[
+                            Text(
+                              category.description,
+                              style: TextStyle(color: c.muted, height: 1.35),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          Row(
+                            children: [
+                              const Expanded(child: Text('Service fee')),
+                              Text(
+                                '${category.baseFee.toStringAsFixed(2)} PHP',
+                                style: TextStyle(
+                                  color: c.orangeText,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (category.requiresPurchase) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Item budget is separate from the service fee.',
+                              style: TextStyle(color: c.muted, fontSize: 12),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -337,7 +372,9 @@ class _CustomerRequest {
     required this.categoryName,
     required this.status,
     required this.statusLabel,
+    required this.pickupAddress,
     required this.dropoffAddress,
+    required this.instructions,
     required this.serviceFee,
     required this.itemBudget,
     required this.createdAt,
@@ -347,7 +384,9 @@ class _CustomerRequest {
   final String categoryName;
   final String status;
   final String statusLabel;
+  final String pickupAddress;
   final String dropoffAddress;
+  final String instructions;
   final double serviceFee;
   final double? itemBudget;
   final DateTime createdAt;
@@ -359,7 +398,9 @@ class _CustomerRequest {
       categoryName: category['name'] as String,
       status: json['status'] as String,
       statusLabel: json['status_label'] as String,
+      pickupAddress: json['pickup_address'] as String,
       dropoffAddress: json['dropoff_address'] as String,
+      instructions: (json['instructions'] ?? '') as String,
       serviceFee: (json['service_fee'] as num).toDouble(),
       itemBudget: (json['item_budget'] as num?)?.toDouble(),
       createdAt: DateTime.parse(json['created_at'] as String),
@@ -467,7 +508,7 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Track the status of your errands.',
+            'Pull down to refresh and see the latest progress.',
             style: TextStyle(color: c.muted),
           ),
           const SizedBox(height: 18),
@@ -516,22 +557,78 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    'Deliver to: ${request.dropoffAddress}',
-                    style: TextStyle(color: c.text2),
+                  _RequestProgress(status: request.status),
+                  const SizedBox(height: 16),
+                  _RequestAddress(
+                    icon: Icons.storefront_outlined,
+                    label: 'PICKUP',
+                    value: request.pickupAddress,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Service fee: ${request.serviceFee.toStringAsFixed(2)} PHP',
-                    style: TextStyle(color: c.text2),
+                  const SizedBox(height: 10),
+                  _RequestAddress(
+                    icon: Icons.location_on_outlined,
+                    label: 'DELIVER TO',
+                    value: request.dropoffAddress,
                   ),
-                  if (request.itemBudget != null) ...[
-                    const SizedBox(height: 6),
+                  if (request.instructions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
                     Text(
-                      'Budget: ${request.itemBudget!.toStringAsFixed(2)} PHP',
-                      style: TextStyle(color: c.text2),
+                      request.instructions,
+                      style: TextStyle(color: c.text2, height: 1.35),
                     ),
                   ],
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: c.surface3.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: c.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'COST BREAKDOWN',
+                          style: TextStyle(
+                            color: c.muted,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _CostValue(
+                                label: 'Service fee',
+                                value:
+                                    '${request.serviceFee.toStringAsFixed(2)} PHP',
+                              ),
+                            ),
+                            if (request.itemBudget != null) ...[
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _CostValue(
+                                  label: 'Item budget',
+                                  value:
+                                      '${request.itemBudget!.toStringAsFixed(2)} PHP',
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (request.itemBudget != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Item budget is separate from the service fee.',
+                            style: TextStyle(color: c.muted, fontSize: 12),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     'Submitted ${_dateLabel(request.createdAt)}',
@@ -544,6 +641,202 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _RequestProgress extends StatelessWidget {
+  const _RequestProgress({required this.status});
+
+  final String status;
+
+  static const _steps = [
+    'Received',
+    'Accepted',
+    'Picked up',
+    'En route',
+    'Done',
+  ];
+  static const _statuses = [
+    'pending',
+    'accepted',
+    'picked_up',
+    'in_transit',
+    'completed',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (status == 'cancelled') {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: c.red.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline, color: c.red, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'This request was cancelled.',
+                style: TextStyle(color: c.red, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final currentStep = _statuses.indexOf(status);
+    if (currentStep < 0) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'PROGRESS',
+          style: TextStyle(
+            color: c.muted,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 22,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: currentStep / (_steps.length - 1),
+                    minHeight: 4,
+                    color: c.orange,
+                    backgroundColor: c.line,
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var index = 0; index < _steps.length; index++)
+                    Expanded(
+                      child: Center(
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: index <= currentStep ? c.orange : c.surface,
+                            border: Border.all(
+                              color: index <= currentStep ? c.orange : c.line2,
+                              width: 2,
+                            ),
+                          ),
+                          child: index < currentStep
+                              ? Icon(Icons.check, size: 11, color: c.ink)
+                              : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            for (var index = 0; index < _steps.length; index++)
+              Expanded(
+                child: Text(
+                  _steps[index],
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: index == currentStep ? c.orangeText : c.muted,
+                    fontSize: 10,
+                    fontWeight: index == currentStep
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RequestAddress extends StatelessWidget {
+  const _RequestAddress({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: c.orangeText),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: c.muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(value, style: TextStyle(color: c.text2, height: 1.3)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CostValue extends StatelessWidget {
+  const _CostValue({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: c.muted, fontSize: 12)),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+        ),
+      ],
     );
   }
 }
