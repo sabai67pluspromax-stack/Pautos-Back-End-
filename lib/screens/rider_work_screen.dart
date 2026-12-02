@@ -206,28 +206,24 @@ class _RiderAvailableScreenState extends State<RiderAvailableScreen> {
           ),
           const SizedBox(height: 16),
           AppCard(
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'You are ${_availability.replaceAll('_', ' ')}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _verification == 'approved'
-                            ? 'Go online to accept requests.'
-                            : 'Approval is required before you can accept a request.',
-                        style: TextStyle(color: c.muted, fontSize: 13),
-                      ),
-                    ],
-                  ),
+                Text(
+                  'You are ${_availability.replaceAll('_', ' ')}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(width: 12),
-                if (_availability != 'busy')
+                const SizedBox(height: 4),
+                Text(
+                  _availability == 'busy'
+                      ? 'Finish your current job before accepting another.'
+                      : _verification == 'approved'
+                      ? 'Go online to accept requests.'
+                      : 'Admin approval is required before you can accept requests.',
+                  style: TextStyle(color: c.muted, fontSize: 13),
+                ),
+                if (_availability != 'busy') ...[
+                  const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _updatingAvailability
                         ? null
@@ -244,6 +240,7 @@ class _RiderAvailableScreenState extends State<RiderAvailableScreen> {
                                 : 'Go online',
                           ),
                   ),
+                ],
               ],
             ),
           ),
