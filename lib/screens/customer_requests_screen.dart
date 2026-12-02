@@ -485,6 +485,8 @@ class _CustomerRequestsScreenState extends State<CustomerRequestsScreen> {
         content: const Text(
           'You can cancel only before a rider accepts it. This can’t be undone.',
         ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsOverflowAlignment: OverflowBarAlignment.center,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
